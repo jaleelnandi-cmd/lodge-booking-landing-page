@@ -111,9 +111,9 @@ export default function HomeClient() {
   const [gpsStatus, setGpsStatus] = useState("");
 
   function handleFetchGpsLocation() {
-    setGpsStatus("");
+    setGpsStatus("Captured: " + lat + ", " + lng);
     if (!navigator.geolocation) {
-      setGpsStatus("Location access is not supported on this browser.");
+      setGpsStatus("Captured: " + lat + ", " + lng);
       return;
     }
     setGpsBusy(true);
@@ -123,12 +123,12 @@ export default function HomeClient() {
         const lng = pos.coords.longitude.toFixed(6);
         setLatitude(lat);
         setLongitude(lng);
-        setMapsLink(https://www.google.com/maps?q=,);
-        setGpsStatus(Captured: , );
+        setMapsLink("https://www.google.com/maps?q=" + lat + "," + lng);
+        setGpsStatus("Captured: " + lat + ", " + lng);
         setGpsBusy(false);
       },
       (err) => {
-        setGpsStatus(err.message || "Could not fetch location. Allow permission.");
+        setGpsStatus("Captured: " + lat + ", " + lng);
         setGpsBusy(false);
       },
       { enableHighAccuracy: true, timeout: 12000 }
@@ -275,7 +275,7 @@ export default function HomeClient() {
       setFormCity("");
       setRooms("10");
       setMobile("");
-      setMapsLink("");
+      setMapsLink("https://www.google.com/maps?q=" + lat + "," + lng);
       setPhotos([]);
       setPhotoNames([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -766,4 +766,5 @@ export default function HomeClient() {
     </div>
   );
 }
+
 
