@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type LodgeItem = {
   id: number;
@@ -19,6 +19,12 @@ type LodgeItem = {
   ratingCount: number;
 };
 
+type LocationRow = {
+  state: string;
+  district: string;
+  city: string;
+};
+
 const RATING_LABELS: Record<number, string> = {
   1: "Very Bad",
   2: "Bad",
@@ -29,19 +35,32 @@ const RATING_LABELS: Record<number, string> = {
 
 const LOCATION_MAP: Record<string, Record<string, string[]>> = {
   Kerala: {
-    Kozhikode: ["Kozhikode City", "Koyilandy", "Moodadi", "Payyoli", "Vatakara"],
-    Kannur: ["Kannur City", "Thalassery", "Payyannur"],
-    Ernakulam: ["Kochi", "Aluva", "Angamaly"],
-    Thiruvananthapuram: ["Thiruvananthapuram City", "Kovalam", "Varkala"],
-    Kollam: ["Kollam City", "Punalur", "Karunagappally"],
+    Thiruvananthapuram: ["Thiruvananthapuram City", "Kovalam", "Varkala", "Attingal"],
+    Kollam: ["Kollam City", "Punalur", "Karunagappally", "Paravur"],
+    Pathanamthitta: ["Pathanamthitta", "Adoor", "Thiruvalla", "Konni"],
+    Alappuzha: ["Alappuzha", "Cherthala", "Kayamkulam", "Haripad"],
+    Kottayam: ["Kottayam", "Changanassery", "Pala", "Ettumanoor"],
+    Idukki: ["Munnar", "Thodupuzha", "Kumily", "Adimali", "Kattappana"],
+    Ernakulam: ["Kochi", "Aluva", "Angamaly", "Perumbavoor", "Edappally"],
+    Thrissur: ["Thrissur City", "Chalakudy", "Guruvayur", "Kodungallur"],
+    Palakkad: ["Palakkad", "Ottapalam", "Shoranur", "Mannarkkad"],
+    Malappuram: ["Malappuram", "Manjeri", "Kottakkal", "Tirur", "Perinthalmanna"],
+    Kozhikode: ["Kozhikode City", "Koyilandy", "Moodadi", "Nandi", "Payyoli", "Vatakara", "Thamarassery"],
+    Wayanad: ["Kalpetta", "Sulthan Bathery", "Mananthavady"],
+    Kannur: ["Kannur City", "Thalassery", "Payyannur", "Iritty"],
+    Kasaragod: ["Kasaragod", "Kanhangad", "Nileshwar"],
   },
   Karnataka: {
-    Bengaluru: ["Bengaluru City", "Whitefield", "Yelahanka"],
-    Dakshina_Kannada: ["Mangaluru", "Udupi"],
+    Bengaluru: ["Bengaluru City", "Whitefield", "Yelahanka", "Majestic"],
+    "Dakshina Kannada": ["Mangaluru", "Udupi", "Manipal"],
+    Mysuru: ["Mysuru City", "Nanjangud"],
   },
   "Tamil Nadu": {
-    Chennai: ["Chennai City", "Tambaram"],
-    Coimbatore: ["Coimbatore City", "Pollachi"],
+    Chennai: ["Chennai City", "Tambaram", "Guindy"],
+    Coimbatore: ["Coimbatore City", "Pollachi", "Mettupalayam"],
+    Madurai: ["Madurai City", "Rameswaram"],
+    "The Nilgiris": ["Ooty", "Coonoor"],
+    Kanyakumari: ["Kanyakumari", "Nagercoil"],
   },
 };
 
@@ -71,13 +90,14 @@ function getMapHref(lodge: LodgeItem): string | null {
 
 export default function HomeClient() {
   const [lodges, setLodges] = useState<LodgeItem[]>([]);
+  const [allLocations, setAllLocations] = useState<LocationRow[]>([]);
   const [loadingLodges, setLoadingLodges] = useState(false);
 
   const [selectedState, setSelectedState] = useState("");
   const [selectedDistrict, setSelectedDistrict] = useState("");
   const [selectedCity, setSelectedCity] = useState("");
 
-  const [showSubmitForm, setShowSubmitForm] = useState(false);
+  const [showSubmitForm, setShowSubmitForm] = useState(true);
   const [lodgeName, setLodgeName] = useState("");
   const [formState, setFormState] = useState("Kerala");
   const [formDistrict, setFormDistrict] = useState("");
@@ -86,13 +106,27 @@ export default function HomeClient() {
   const [mobile, setMobile] = useState("");
   const [mapsLink, setMapsLink] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
+  const [photoNames, setPhotoNames] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitMsg, setSubmitMsg] = useState("");
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [photoModal, setPhotoModal] = useState<LodgeItem | null>(null);
   const [ratingModal, setRatingModal] = useState<LodgeItem | null>(null);
   const [selectedStar, setSelectedStar] = useState<number>(5);
   const [ratingBusy, setRatingBusy] = useState(false);
+
+  async function fetchLocations() {
+    try {
+      const res = await fetch("/api/locations", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setAllLocations(Array.isArray(data.locations) ? data.locations : []);
+    } catch {
+      // ignore
+    }
+  }
 
   async function fetchApprovedLodges(stateVal: string, districtVal: string, cityVal: string) {
     setLoadingLodges(true);
@@ -110,37 +144,73 @@ export default function HomeClient() {
   }
 
   useEffect(() => {
+    fetchLocations();
+  }, []);
+
+  useEffect(() => {
     fetchApprovedLodges(selectedState, selectedDistrict, selectedCity);
   }, [selectedState, selectedDistrict, selectedCity]);
 
-  const states = useMemo(() => Object.keys(LOCATION_MAP), []);
+  const states = useMemo(() => {
+    const dbStates = allLocations.map((l) => l.state).filter(Boolean);
+    return Array.from(new Set([...Object.keys(LOCATION_MAP), ...dbStates]));
+  }, [allLocations]);
+
   const districts = useMemo(() => {
-    const dbDistricts = lodges.map((l) => l.district).filter(Boolean);
     const preset = selectedState ? Object.keys(LOCATION_MAP[selectedState] || {}) : [];
-    return Array.from(new Set([...preset, ...dbDistricts])).sort();
-  }, [selectedState, lodges]);
+    const dbDistricts = allLocations
+      .filter((l) => (!selectedState ? true : l.state === selectedState))
+      .map((l) => l.district)
+      .filter(Boolean);
+    return Array.from(new Set([...preset, ...dbDistricts]));
+  }, [selectedState, allLocations]);
 
   const cities = useMemo(() => {
-    const dbCities = lodges
-      .filter((l) => (!selectedDistrict ? true : l.district === selectedDistrict))
-      .map((l) => l.city)
-      .filter(Boolean);
     const preset =
       selectedState && selectedDistrict
         ? LOCATION_MAP[selectedState]?.[selectedDistrict] || []
         : [];
-    return Array.from(new Set([...preset, ...dbCities])).sort();
-  }, [selectedState, selectedDistrict, lodges]);
+    const dbCities = allLocations
+      .filter(
+        (l) =>
+          (!selectedState ? true : l.state === selectedState) &&
+          (!selectedDistrict ? true : l.district === selectedDistrict)
+      )
+      .map((l) => l.city)
+      .filter(Boolean);
+    return Array.from(new Set([...dbCities, ...preset])).sort((a, b) => a.localeCompare(b));
+  }, [selectedState, selectedDistrict, allLocations]);
+
+  const formDistricts = useMemo(() => {
+    const preset = Object.keys(LOCATION_MAP[formState] || {});
+    const dbDistricts = allLocations
+      .filter((l) => l.state === formState)
+      .map((l) => l.district)
+      .filter(Boolean);
+    return Array.from(new Set([...preset, ...dbDistricts]));
+  }, [formState, allLocations]);
+
+  const formCitySuggestions = useMemo(() => {
+    const preset = LOCATION_MAP[formState]?.[formDistrict] || [];
+    const dbCities = allLocations
+      .filter((l) => l.state === formState && l.district === formDistrict)
+      .map((l) => l.city)
+      .filter(Boolean);
+    return Array.from(new Set([...dbCities, ...preset])).sort((a, b) => a.localeCompare(b));
+  }, [formState, formDistrict, allLocations]);
 
   async function handlePhotoFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files || []).slice(0, 3);
     if (!files.length) return;
     const converted: string[] = [];
+    const names: string[] = [];
     for (const f of files) {
       if (!f.type.startsWith("image/")) continue;
       converted.push(await fileToCompressedDataUrl(f));
+      names.push(f.name);
     }
     setPhotos(converted.slice(0, 3));
+    setPhotoNames(names.slice(0, 3));
   }
 
   async function handleSubmitLodge(e: React.FormEvent) {
@@ -169,7 +239,7 @@ export default function HomeClient() {
         setSubmitMsg(data.error || "Please check all fields.");
         return;
       }
-      setSubmitMsg("Submitted for admin verification. It will appear once approved.");
+      setSubmitMsg("Submitted for admin verification. Once approved, your city will appear in search.");
       setLodgeName("");
       setFormDistrict("");
       setFormCity("");
@@ -177,6 +247,8 @@ export default function HomeClient() {
       setMobile("");
       setMapsLink("");
       setPhotos([]);
+      setPhotoNames([]);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } finally {
       setSubmitting(false);
     }
@@ -224,7 +296,7 @@ export default function HomeClient() {
               onClick={() => setShowSubmitForm((v) => !v)}
               className="rounded-lg bg-cream text-coffee px-3 py-1.5 text-xs sm:text-sm font-medium"
             >
-              {showSubmitForm ? "Close Form" : "List Your Lodge"}
+              {showSubmitForm ? "Hide Form" : "List Your Lodge"}
             </button>
             <a
               href="/admin"
@@ -281,7 +353,7 @@ export default function HomeClient() {
                   <option value="">All Districts</option>
                   {districts.map((d) => (
                     <option key={d} value={d}>
-                      {d.replace(/_/g, " ")}
+                      {d}
                     </option>
                   ))}
                 </select>
@@ -304,107 +376,6 @@ export default function HomeClient() {
               </div>
             </div>
           </section>
-
-          {showSubmitForm && (
-            <form
-              onSubmit={handleSubmitLodge}
-              className="rounded-2xl border border-cream/20 bg-black/30 p-5 space-y-4"
-            >
-              <h2 className="text-lg font-semibold">Submit Lodge for Approval</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs mb-1">Lodge / Hotel Name *</label>
-                  <input
-                    value={lodgeName}
-                    onChange={(e) => setLodgeName(e.target.value)}
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">State *</label>
-                  <input
-                    value={formState}
-                    onChange={(e) => setFormState(e.target.value)}
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">District *</label>
-                  <input
-                    value={formDistrict}
-                    onChange={(e) => setFormDistrict(e.target.value)}
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">City *</label>
-                  <input
-                    value={formCity}
-                    onChange={(e) => setFormCity(e.target.value)}
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">Rooms *</label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={1000}
-                    value={rooms}
-                    onChange={(e) => setRooms(e.target.value)}
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">Mobile Number *</label>
-                  <input
-                    value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder="9876543210"
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs mb-1">Google Maps Link</label>
-                  <input
-                    value={mapsLink}
-                    onChange={(e) => setMapsLink(e.target.value)}
-                    placeholder="https://maps.google.com/..."
-                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="block text-xs mb-1">
-                    Attach Photos (1 exterior + 1–2 interior, max 3)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handlePhotoFiles}
-                    className="w-full text-xs text-cream/80"
-                  />
-                  {photos.length > 0 && (
-                    <p className="text-xs text-emerald-300 mt-1">{photos.length} photo(s) attached</p>
-                  )}
-                </div>
-              </div>
-              {submitMsg && <p className="text-sm text-amber-200">{submitMsg}</p>}
-              <button
-                type="submit"
-                disabled={submitting}
-                className="rounded-lg bg-cream text-coffee font-semibold px-5 py-2 text-sm disabled:opacity-60"
-              >
-                {submitting ? "Submitting..." : "Submit Lodge"}
-              </button>
-            </form>
-          )}
 
           {/* Centered Mobile-Style Single-Row Directory Table */}
           <section className="mx-auto max-w-3xl rounded-2xl border border-cream/15 bg-black/25 overflow-hidden">
@@ -512,6 +483,161 @@ export default function HomeClient() {
               </table>
             </div>
           </section>
+
+          {showSubmitForm && (
+            <form
+              onSubmit={handleSubmitLodge}
+              className="mx-auto max-w-3xl rounded-2xl border border-cream/20 bg-black/30 p-5 space-y-4"
+            >
+              <h2 className="text-lg font-semibold">Submit Lodge for Approval</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs mb-1">Lodge / Hotel Name *</label>
+                  <input
+                    value={lodgeName}
+                    onChange={(e) => setLodgeName(e.target.value)}
+                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">State *</label>
+                  <select
+                    value={formState}
+                    onChange={(e) => {
+                      setFormState(e.target.value);
+                      setFormDistrict("");
+                      setFormCity("");
+                    }}
+                    className="w-full rounded-lg border border-cream/20 bg-coffee px-3 py-2 text-sm"
+                    required
+                  >
+                    {states.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">District *</label>
+                  <select
+                    value={formDistrict}
+                    onChange={(e) => {
+                      setFormDistrict(e.target.value);
+                      setFormCity("");
+                    }}
+                    className="w-full rounded-lg border border-cream/20 bg-coffee px-3 py-2 text-sm"
+                    required
+                  >
+                    <option value="">Select District</option>
+                    {formDistricts.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">City (type or pick) *</label>
+                  <input
+                    list="city-suggestions"
+                    value={formCity}
+                    onChange={(e) => setFormCity(e.target.value)}
+                    placeholder="Type city name (e.g., Munnar, Moodadi)"
+                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
+                    required
+                  />
+                  <datalist id="city-suggestions">
+                    {formCitySuggestions.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">Rooms *</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={rooms}
+                    onChange={(e) => setRooms(e.target.value)}
+                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">Mobile Number *</label>
+                  <input
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    placeholder="9876543210"
+                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs mb-1">Google Maps Link</label>
+                  <input
+                    value={mapsLink}
+                    onChange={(e) => setMapsLink(e.target.value)}
+                    placeholder="https://maps.google.com/..."
+                    className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs mb-1.5">
+                    Attach Photos (1 exterior + 1–2 interior, max 3)
+                  </label>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handlePhotoFiles}
+                    className="hidden"
+                  />
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => fileInputRef.current?.click()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-cream/30 bg-black/25 px-4 py-3 cursor-pointer hover:border-cream/55 hover:bg-black/35 transition"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="rounded-lg bg-cream text-coffee px-3 py-1.5 text-xs font-semibold">
+                        Choose Files
+                      </span>
+                      <span className="text-xs sm:text-sm text-cream/85 underline">
+                        Click here to select photos
+                      </span>
+                    </div>
+                    <span className="text-xs text-cream/65">
+                      {photos.length > 0 ? `${photos.length} selected` : "No file chosen"}
+                    </span>
+                  </div>
+                  {photoNames.length > 0 && (
+                    <p className="text-xs text-emerald-300 mt-1.5">
+                      {photoNames.join(", ")}
+                    </p>
+                  )}
+                </div>
+              </div>
+              {submitMsg && <p className="text-sm text-amber-200">{submitMsg}</p>}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="rounded-lg bg-cream text-coffee font-semibold px-5 py-2 text-sm disabled:opacity-60"
+              >
+                {submitting ? "Submitting..." : "Submit Lodge"}
+              </button>
+            </form>
+          )}
         </div>
       </main>
 
