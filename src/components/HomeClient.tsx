@@ -105,6 +105,35 @@ export default function HomeClient() {
   const [rooms, setRooms] = useState("10");
   const [mobile, setMobile] = useState("");
   const [mapsLink, setMapsLink] = useState("");
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [gpsBusy, setGpsBusy] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState("");
+
+  function handleFetchGpsLocation() {
+    setGpsStatus("");
+    if (!navigator.geolocation) {
+      setGpsStatus("Location access is not supported on this browser.");
+      return;
+    }
+    setGpsBusy(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        setLatitude(lat);
+        setLongitude(lng);
+        setMapsLink(https://www.google.com/maps?q=,);
+        setGpsStatus(Captured: , );
+        setGpsBusy(false);
+      },
+      (err) => {
+        setGpsStatus(err.message || "Could not fetch location. Allow permission.");
+        setGpsBusy(false);
+      },
+      { enableHighAccuracy: true, timeout: 12000 }
+    );
+  }
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoNames, setPhotoNames] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -113,6 +142,7 @@ export default function HomeClient() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [photoModal, setPhotoModal] = useState<LodgeItem | null>(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [ratingModal, setRatingModal] = useState<LodgeItem | null>(null);
   const [selectedStar, setSelectedStar] = useState<number>(5);
   const [ratingBusy, setRatingBusy] = useState(false);
@@ -578,12 +608,16 @@ export default function HomeClient() {
                 </div>
                 <div>
                   <label className="block text-xs mb-1">Google Maps Link</label>
-                  <input
+                  <div className="flex gap-2">
+  <input
                     value={mapsLink}
                     onChange={(e) => setMapsLink(e.target.value)}
                     placeholder="https://maps.google.com/..."
                     className="w-full rounded-lg border border-cream/20 bg-black/30 px-3 py-2 text-sm"
                   />
+  <button type="button" onClick={handleFetchGpsLocation} disabled={gpsBusy} className="shrink-0 rounded-lg border border-amber-300/40 bg-amber-400/15 px-3 py-2 text-xs font-medium text-amber-200">{gpsBusy ? "Locating..." : "Click here: GPS"}</button>
+</div>
+{gpsStatus && <p className="text-[11px] text-emerald-300 mt-1">{gpsStatus}</p>}
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-xs mb-1.5">
@@ -732,3 +766,4 @@ export default function HomeClient() {
     </div>
   );
 }
+
