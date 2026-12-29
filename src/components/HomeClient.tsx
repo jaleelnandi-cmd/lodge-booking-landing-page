@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -111,9 +111,9 @@ export default function HomeClient() {
   const [gpsStatus, setGpsStatus] = useState("");
 
   function handleFetchGpsLocation() {
-    setGpsStatus("Captured: " + lat + ", " + lng);
+    setGpsStatus("");
     if (!navigator.geolocation) {
-      setGpsStatus("Captured: " + lat + ", " + lng);
+      setGpsStatus("Location access is not supported on this browser.");
       return;
     }
     setGpsBusy(true);
@@ -121,7 +121,6 @@ export default function HomeClient() {
       (pos) => {
         const lat = pos.coords.latitude.toFixed(6);
         const lng = pos.coords.longitude.toFixed(6);
-
         setLatitude(lat);
         setLongitude(lng);
         setMapsLink("https://www.google.com/maps?q=" + lat + "," + lng);
@@ -129,7 +128,7 @@ export default function HomeClient() {
         setGpsBusy(false);
       },
       (err) => {
-        setGpsStatus("Captured: " + lat + ", " + lng);
+        setGpsStatus(err.message || "Could not fetch location. Allow permission.");
         setGpsBusy(false);
       },
       { enableHighAccuracy: true, timeout: 12000 }
