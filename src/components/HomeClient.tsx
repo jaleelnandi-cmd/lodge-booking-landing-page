@@ -121,6 +121,7 @@ export default function HomeClient() {
       (pos) => {
         const lat = pos.coords.latitude.toFixed(6);
         const lng = pos.coords.longitude.toFixed(6);
+
         setLatitude(lat);
         setLongitude(lng);
         setMapsLink("https://www.google.com/maps?q=" + lat + "," + lng);
@@ -275,7 +276,7 @@ export default function HomeClient() {
       setFormCity("");
       setRooms("10");
       setMobile("");
-      setMapsLink("https://www.google.com/maps?q=" + lat + "," + lng);
+      setMapsLink("");
       setPhotos([]);
       setPhotoNames([]);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -766,5 +767,7 @@ export default function HomeClient() {
     </div>
   );
 }
+
+
 
 
