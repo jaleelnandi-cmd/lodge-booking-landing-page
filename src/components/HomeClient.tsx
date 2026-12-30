@@ -317,7 +317,8 @@ export default function HomeClient() {
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-cream/10 px-4 py-3">
         <div className="mx-auto max-w-4xl flex items-center justify-between gap-3">
-          <a href="/" className="text-lg font-semibold tracking-tight text-cream">
+          <a href="/" className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-cream">
+            <img src="/logo.png" alt="Lodge Booking logo" className="h-7 w-7 rounded-md object-cover border border-amber-400/40" />
             lodgebooking.in
           </a>
           <div className="flex items-center gap-2">
