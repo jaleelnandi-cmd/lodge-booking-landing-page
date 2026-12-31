@@ -46,7 +46,7 @@ export default function FooterInfoSection({ email = EMAIL_ADDRESS }: { email?: s
               !isEn ? "bg-amber-400 text-stone-950" : "bg-stone-900 text-amber-100 hover:bg-stone-800"
             }`}
           >
-            മലം
+            മല
           </button>
         </div>
       </div>
