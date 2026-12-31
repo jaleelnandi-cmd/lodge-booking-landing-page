@@ -13,9 +13,11 @@ export default function FooterInfoSection({ email = EMAIL_ADDRESS }: { email?: s
 
   const LogoBadge = () => (
     <div className="flex items-center gap-2.5 mb-3">
-      <div className="h-8 w-8 rounded-lg bg-amber-400 text-stone-950 font-black text-sm flex items-center justify-center shadow">
-        LB
-      </div>
+      <img
+        src="/logo.png"
+        alt="lodgebooking.in logo"
+        className="h-8 w-8 rounded-lg object-contain bg-stone-950/60 p-0.5 border border-amber-400/30 shadow"
+      />
       <span className="font-bold text-amber-200 tracking-wide text-sm">
         lodgebooking.in
       </span>
