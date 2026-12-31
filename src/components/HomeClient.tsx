@@ -1,4 +1,5 @@
 "use client";
+import FooterInfoSection from "../../components/FooterInfoSection";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -764,7 +765,9 @@ export default function HomeClient() {
           </div>
         </div>
       )}
-    </div>
+    
+      <FooterInfoSection email="startechnandi@gmail.com" />
+</div>
   );
 }
 
