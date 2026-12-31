@@ -1,4 +1,5 @@
 "use client";
+import LaunchStatusBanner from "../../components/LaunchStatusBanner";
 import FooterInfoSection from "../../components/FooterInfoSection";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -343,7 +344,8 @@ export default function HomeClient() {
       <main className="flex-1 px-3 py-6">
         <div className="mx-auto w-full max-w-4xl space-y-6">
           <section className="text-center space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-semibold">Find Lodges by Location</h1>
+<LaunchStatusBanner />
+                  <h1 className="text-2xl sm:text-3xl font-semibold">Find Lodges by Location</h1>
             <p className="text-sm text-cream/75">
               Select State, District, and City to view verified lodges, call directly, check route maps, photos, and ratings.
             </p>
